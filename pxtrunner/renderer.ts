@@ -1199,7 +1199,8 @@ function readAssetJson(options: ClientRenderOptions) {
         });
     }
 
-    options.assetJSON = mergeAssetJson(assetJson, tilemapJres);
+    const snippetAssets = mergeAssetJson(assetJson, tilemapJres);
+    options.assetJSON = options.assetJSON ? { ...options.assetJSON, ...snippetAssets } : snippetAssets;
 
     function mergeAssetJson(assetJSON: string, tilemapJres: string) {
         if (!assetJSON && !tilemapJres) return undefined;
