@@ -13,6 +13,7 @@ export * from "./compiler/environment";
 export * from "./loader";
 export * from "./layout";
 export * from "./render";
+export * from "./printImages";
 export * from "./toolbox";
 export * from "./fields";
 export * from "./sourceMap";
