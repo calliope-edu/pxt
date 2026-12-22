@@ -970,8 +970,13 @@ ${linkString}
 `;
     }
     pxt.debug(`print md: ${md}`);
+    // the project's own code can define blocks, so the snippets need it to render them
+    const assets: pxt.Map<string> = {};
+    cfg.files.filter(f => /\.ts$/.test(f) && f != pxt.MAIN_TS && files[f])
+        .forEach(f => assets[f] = files[f]);
     const options: RenderMarkdownOptions = {
-        print: true
+        print: true,
+        assets
     }
     return renderMarkdownAsync(content, md, options);
 }
@@ -1151,6 +1156,7 @@ export interface RenderMarkdownOptions {
     tutorial?: boolean;
     blocksAspectRatio?: number;
     print?: boolean; // render for print
+    assets?: pxt.Map<string>; // additional source files for the snippets
 }
 
 export function renderMarkdownAsync(content: HTMLElement, md: string, options: RenderMarkdownOptions = {}): Promise<void> {
@@ -1167,6 +1173,7 @@ export function renderMarkdownAsync(content: HTMLElement, md: string, options: R
     renderOptions.tutorial = !!options.tutorial;
     renderOptions.blocksAspectRatio = blocksAspectRatio || renderOptions.blocksAspectRatio;
     renderOptions.showJavaScript = editorLanguageMode == LanguageMode.TypeScript;
+    renderOptions.assetJSON = options.assets;
     if (options.print) {
         renderOptions.showEdit = false;
         renderOptions.simulator = false;
@@ -1318,7 +1325,8 @@ export function compileBlocksAsync(code: string, options?: BlocksRenderOptions):
                 }
             }
             const resp = pxtc.compile(opts)
-            const apis = getApiInfo(resp.ast, opts);
+            // there is no ast if one of the files has a syntax error
+            const apis = getApiInfo(resp.ast || pxtc.getTSProgram(opts), opts);
             return ts.pxtc.localizeApisAsync(apis, mainPkg)
                 .then(() => {
                     const blocksInfo = pxtc.getBlocksInfo(apis);

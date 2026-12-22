@@ -3,7 +3,7 @@
 
 import * as Blockly from "blockly";
 import { verticalAlign, flow, cleanUpBlocklySvg, splitSvg } from "./layout";
-import { clearWithoutEvents, domToWorkspaceNoEvents } from "./importer";
+import { clearWithoutEvents, domToWorkspaceNoEvents, getDirectChildren } from "./importer";
 
 let workspace: Blockly.WorkspaceSvg;
 let blocklyDiv: HTMLElement;
@@ -93,9 +93,11 @@ export function renderWorkspace(options: BlocksRenderOptions = { emPixels: 18, l
 
 export function render(blocksXml: string, options: BlocksRenderOptions = { emPixels: 18, layout: pxt.editor.BlockLayout.Align }): Element {
     initRenderingWorkspace();
+    let placeholders: string[] = [];
     try {
         let text = blocksXml || `<xml xmlns="http://www.w3.org/1999/xhtml"></xml>`;
         let xml = Blockly.utils.xml.textToDom(text);
+        placeholders = definePlaceholderBlocks(xml);
         domToWorkspaceNoEvents(
             xml,
             workspace,
@@ -109,7 +111,49 @@ export function render(blocksXml: string, options: BlocksRenderOptions = { emPix
     }
     finally {
         cleanRenderingWorkspace();
+        placeholders.forEach(type => delete Blockly.Blocks[type]);
     }
+}
+
+/**
+ * Blockly stops loading at the first block without a definition, which would lose all the other
+ * blocks. Defines a gray block for each missing type, with the inputs and fields used in the xml.
+ */
+function definePlaceholderBlocks(xml: Element): string[] {
+    const missing: pxt.Map<Element[]> = {};
+    xml.querySelectorAll("block,shadow").forEach(el => {
+        const type = el.getAttribute("type");
+        if (type && !Blockly.Blocks[type]) (missing[type] = missing[type] || []).push(el);
+    });
+
+    for (const type of Object.keys(missing)) {
+        const uses = missing[type];
+        const names = (tag: string) => {
+            const res = new Set<string>();
+            uses.forEach(el => getDirectChildren(el, tag).forEach(child => res.add(child.getAttribute("name"))));
+            return Array.from(res);
+        };
+        const isOutput = uses.some(el => el.parentElement?.tagName === "value");
+        const isStatement = uses.some(el => /^(statement|next)$/.test(el.parentElement?.tagName) || !!getDirectChildren(el, "next").length);
+
+        Blockly.Blocks[type] = {
+            init: function (this: Blockly.Block) {
+                this.setColour("#717171");
+                const label = this.appendDummyInput().appendField(type);
+                names("field").forEach(name => label.appendField(new Blockly.FieldLabel(""), name));
+                names("value").forEach(name => this.appendValueInput(name));
+                names("statement").forEach(name => this.appendStatementInput(name));
+                this.setInputsInline(true);
+                if (isOutput) {
+                    this.setOutput(true);
+                } else if (isStatement) {
+                    this.setPreviousStatement(true);
+                    this.setNextStatement(true);
+                }
+            }
+        };
+    }
+    return Object.keys(missing);
 }
 
 export function blocksMetrics(ws: Blockly.WorkspaceSvg): { width: number; height: number; } {
