@@ -184,6 +184,8 @@ export class FieldColorNumber extends FieldGridDropdown implements FieldCustom {
             // impacts.
             block.pathObject.svgPath.setAttribute('fill', this.getCSSValue());
             block.pathObject.svgPath.setAttribute('stroke', '#fff');
+            // Print styles paint blocks white except for these, see theme/print.less
+            block.pathObject.svgPath.classList.add('pxtColourFieldPath');
         }
     }
 

@@ -106,6 +106,9 @@
         .blocklyPath {
             stroke-width: 3px !important;
             stroke: black !important;
+        }
+        /* a chosen color is all that these blocks show */
+        .blocklyPath:not(.pxtColourFieldPath) {
             fill: white !important;
         }
         .blocklyBlockBackground, .blocklyLedOff {
@@ -148,6 +151,13 @@
         }
         .blocklyText.blocklyToggleText {
             fill: black !important;
+        }
+        /* white pictures (icons, dropdown arrows) and their black copies, see pxtblocks/printImages.ts */
+        .pxtScreenOnlyImage {
+            display: none !important;
+        }
+        .pxtPrintOnlyImage {
+            display: inline !important;
         }
     }
 

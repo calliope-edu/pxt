@@ -4,7 +4,7 @@ import { DecompileResult, compileBlocksAsync, decompileSnippetAsync, renderProje
 
 import * as Blockly from "blockly";
 
-import { BlocksRenderOptions, cleanRenderingWorkspace, decompiledDiffAsync, diffXml, render } from "../pxtblocks";
+import { BlocksRenderOptions, addPrintImagesAsync, cleanRenderingWorkspace, decompiledDiffAsync, diffXml, render } from "../pxtblocks";
 import { CodeCardRenderOptions, renderCodeCard } from "../pxtblocks/codecardRenderer";
 
 const JS_ICON = "icon xicon js";
@@ -1399,4 +1399,5 @@ export function renderAsync(options?: ClientRenderOptions): Promise<void> {
         .then(() => renderStaticPythonAsync(options))
         .then(() => doRenderProjectAsync(options))
         .then(() => consumeRenderQueueAsync())
+        .then(() => addPrintImagesAsync(document))
 }
